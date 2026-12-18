@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imposter</title>
+<meta name="claude:search" content="A party word game for 3 or more people sharing one phone. Pass the phone around: everyone secretly sees the same word except one imposter, who only gets a hint. Say linked words, vote, then reveal. Six themes, bright flat colours and cartoon faces. Similar to Undercover or Spyfall.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Imposter">
+<meta name="theme-color" content="#ffc72c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#ffc72c;--ink:#24102e;--btn:#24102e;--on:#fff;--card:#fff;--cardink:#24102e;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
+  html{overflow-x:clip}
+  html,body{background:var(--bg);color:var(--ink);transition:background .35s,color .35s}
+  body{font:500 17px/1.4 Figtree,system-ui,sans-serif;min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none;
+    touch-action:manipulation;overflow-x:clip}
+  h1,h2,.big,button,.who{font-family:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400}
+  button,input{font-size:18px;color:inherit;border:0;background:none}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  [hidden]{display:none!important}
+  .screen{width:min(560px,100%);min-height:100vh;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;
+    padding:calc(var(--sat) + 14px) 20px calc(var(--sab) + 18px)}
+  .main{display:block;width:100%;min-height:62px;border-radius:31px;background:var(--btn);color:var(--on);font-size:22px;padding:8px 20px}
+  .plain{min-height:48px;padding:0 10px;font-size:17px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+  .main:active{transform:scale(.98)} .main:disabled{opacity:.3;cursor:default}
+  h1{font-size:clamp(52px,17vw,84px);line-height:.95;text-align:center}
+  h2{font-size:23px;margin:26px 0 10px}
+  .face{display:block;overflow:visible} .pupil{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+
+  .crowd{display:flex;justify-content:center;margin:6px -20px 0}
+  .crowd svg{width:21%;flex:none;margin:0 -2.4%}
+  .crowd svg:nth-child(even){translate:0 14px}
+
+  #themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #themes button{min-height:76px;border-radius:20px;background:var(--tb);color:var(--ti);font-size:17px;line-height:1.1;padding:6px 4px}
+  #themes button small{display:block;font:700 13px/1.3 Figtree,system-ui,sans-serif;margin-top:3px}
+  #themes button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 7px var(--ink)}
+  #players{list-style:none;display:grid;gap:8px}
+  #players li{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--cardink);border-radius:20px;padding:6px 4px 6px 12px}
+  #players .face{width:40px;flex:none}
+  #players input{flex:1;height:44px;font:700 18px Figtree,system-ui,sans-serif;outline:0;-webkit-user-select:text;user-select:text}
+  #players li:focus-within{box-shadow:0 0 0 3px var(--ink)}
+  #players input::placeholder{color:currentColor;opacity:.62}
+  .x{width:44px;height:44px;flex:none;display:grid;place-items:center}
+  .x svg{width:16px;stroke:currentColor;stroke-width:3.5;stroke-linecap:round}
+  .row{display:flex;justify-content:space-between;margin-bottom:96px}
+  .start{position:sticky;bottom:calc(var(--sab) + 14px);margin-top:auto}
+  #warn{text-align:center;font-weight:700;min-height:1.4em;margin-bottom:6px}
+
+  .top{display:flex;align-items:center;justify-content:space-between;margin:0 -10px}
+  .top span{font-weight:700;padding-right:10px}
+  .pass{text-align:center;margin:6px 0 16px}
+  .who{font-size:clamp(34px,11vw,54px);line-height:1.05;overflow-wrap:anywhere}
+  /* The card looks the same for everyone, so nobody can tell from across the table */
+  #card{position:relative;flex:1;width:100%;min-height:300px;max-height:640px;border-radius:36px;overflow:hidden;background:var(--card);
+    color:var(--cardink);touch-action:none;-webkit-touch-callout:none;margin-bottom:16px}
+  #secret{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+  #secret p,.out p{font:700 18px/1.3 Figtree,system-ui,sans-serif}
+  .big{font-size:clamp(36px,11.5vw,56px);line-height:1.05;overflow-wrap:break-word;max-width:100%}
+  #cover{position:absolute;inset:0;background:var(--btn);color:var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+    font-size:24px;transition:transform .22s ease-out}
+  #cover svg{width:min(52%,200px)}
+  #card.open #cover{transform:translateY(-101%)}
+
+  .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px 0}
+  .mid>svg{width:min(56vw,230px)} .mid p{max-width:32ch}
+  .out{width:100%;background:var(--card);color:var(--cardink);border-radius:30px;padding:24px 18px;display:grid;gap:8px;justify-items:center}
+
+  dialog{margin:auto;width:min(440px,calc(100% - 32px));max-height:86vh;overflow:auto;border:0;border-radius:30px;padding:26px 22px 20px;background:#fff;color:#24102e;
+    --ink:#24102e;--btn:#24102e;--on:#fff}
+  dialog::backdrop{background:rgba(20,6,26,.6)}
+  dialog h2{margin:0 0 12px;font-size:28px} dialog ol{padding-left:22px;display:grid;gap:9px;margin-bottom:18px}
+  dialog p{margin-bottom:16px} dialog .plain{width:100%;margin-top:4px}
+  @media (max-width:350px){#themes button{font-size:15px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main class="screen" id="setup">
+  <h1>Imposter</h1>
+  <div class="crowd" id="crowd" aria-hidden="true"></div>
+  <h2>Theme</h2>
+  <div id="themes" role="group" aria-label="Theme"></div>
+  <h2 id="ph">Players</h2>
+  <ul id="players" aria-labelledby="ph"></ul>
+  <div class="row"><button class="plain" id="add">Add player</button><button class="plain" id="how">How to play</button></div>
+  <div class="start"><p id="warn" role="alert"></p><button class="main" id="go">Start</button></div>
+</main>
+
+<main class="screen" id="pass" hidden>
+  <div class="top"><button class="x quit" aria-label="End round"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17"/></svg></button><span id="turn"></span></div>
+  <div class="pass"><p>Pass the phone to</p><div class="who" id="name"></div></div>
+  <button id="card"><span id="secret"></span><span id="cover"><span id="cface" style="display:contents"></span>Hold to look</span></button>
+  <button class="main" id="next" disabled>Got it</button>
+</main>
+
+<main class="screen" id="play" hidden>
+  <div class="top"><button class="x quit" aria-label="End round"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17"/></svg></button><span id="ptheme"></span></div>
+  <div class="mid"><span id="sface" style="display:contents"></span><div class="who" id="starter"></div>
+    <p>One linked word each, then around the circle. Play as many rounds as you like, then vote.</p></div>
+  <button class="main" id="reveal">Reveal the imposter</button>
+</main>
+
+<main class="screen" id="end" hidden>
+  <div class="mid"><span id="iface" style="display:contents"></span><p>The imposter was</p><div class="who" id="iname"></div>
+    <p id="chance">Did you catch them? Then they get one guess at the word. If they're right, they win.</p>
+    <div class="out" id="out" hidden><p>The word was</p><div class="big" id="oword"></div><p id="ohint"></p></div></div>
+  <button class="main" id="show">Show the word</button>
+  <button class="main" id="again" hidden>Play again</button>
+  <button class="plain" id="home" hidden>Change theme or players</button>
+</main>
+
+<dialog id="rules">
+  <h2>How to play</h2>
+  <ol><li>Pass the phone around. Hold the card to look, and don't let anyone see.</li>
+    <li>Everyone gets the same secret word, except one imposter. The imposter only gets a hint.</li>
+    <li>Take turns saying one word that's linked to the secret word. Too obvious helps the imposter. Too vague makes you look guilty.</li>
+    <li>Do as many rounds as you like. Then count to three and point at who you think it is.</li>
+    <li>Wrong person? The imposter wins. Right person? The imposter gets one guess at the word, and wins if it's correct.</li></ol>
+  <button class="main" data-close>Let's play</button>
+</dialog>
+<dialog id="quit">
+  <h2>End this round?</h2><p>You'll go back to the start. Your players are kept.</p>
+  <button class="main" id="yesquit">End round</button><button class="plain" data-close>Keep playing</button>
+</dialog>
+
+<script>
+(() => {
+"use strict";
+/* ================= words =================
+   Each line is  word|hint  separated by commas. Everyone sees the word, the imposter sees the hint.
+   Add or delete pairs freely. A good hint is linked to the word but could fit lots of other things. */
+const THEMES = {
+  everyday: {name:"Everyday", bg:"#ffc72c", ink:"#24102e", btn:"#24102e", on:"#ffffff", words:`Umbrella|Weather,Mirror|Morning,Lift|Small,Alarm clock|Hated,Wallet|Pocket,Toothbrush|Twice,Scissors|Careful,Traffic light|Waiting,Suitcase|Full,Candle|Power cut,Passport|Photo,Sofa|Lazy,Keys|Lost,Dentist|Nervous,Haircut|Regret,Gym|January,Wedding|Expensive,Library|Quiet,Motorbike|Danger,Rain|Cancelled,Birthday|Older,Neighbour|Noise,Ladder|Unlucky,Pillow|Soft,Fridge|Midnight,Laundry|Sunday,Bus|Late,Swimming pool|Summer,Tattoo|Forever,Perfume|Gift,Sunglasses|Hiding,Garden|Patience,Hospital|Flowers,Airport|Early,Blanket|Sharing,Cat|Attitude,Dog|Loyal,Moon|Night,Shoes|Pair,Camera|Smile,Bicycle|Balance,Shower|Singing,Map|Direction,Bank|Queue,Handbag|Heavy,Mosquito|Sleepless,Soap|Slippery,Taxi|Stranger,School|Bell,Bridge|Crossing`},
+  food: {name:"Food", bg:"#ff6a4d", ink:"#2c0a12", btn:"#2c0a12", on:"#ffffff", words:`Pizza|Sharing,Sushi|Raw,Coffee|Morning,Ice cream|Melting,Chocolate|Comfort,Banana|Comedy,Onion|Layers,Garlic|Breath,Popcorn|Dark room,Spaghetti|Messy,Burger|Stacked,Avocado|Expensive,Watermelon|Summer,Cheese|Smelly,Egg|Breakfast,Honey|Golden,Chilli|Brave,Lemon|Face,Pancake|Flat,Toast|Burnt,Wine|Dinner date,Tea|Polite,Salt|Too much,Pineapple|Argument,Peanut butter|Sticky,Noodles|Noisy,Soup|Sick day,Salad|Healthy,Steak|Rare,Chips|Stealing,Cupcake|Small,Mushroom|Forest,Coconut|Island,Cereal|Lazy,Sandwich|Lunchtime,Oyster|Luxury,Durian|Banned,Curry|Spice,Barbecue|Smoke,Doughnut|Police,Milkshake|Thick,Mango|Tropical,Ketchup|Red,Cocktail|Fancy,Bread|Smell,Butter|Smooth,Croissant|Paris,Lobster|Special occasion,Buffet|Too many,Leftovers|Tomorrow`},
+  online: {name:"Online", bg:"#6a3cff", ink:"#ffffff", btn:"#ffffff", on:"#2a0f7a", words:`Emoji|Feelings,Selfie|Angle,Password|Forgotten,Wi-Fi|Invisible,Meme|Sharing,Influencer|Free stuff,Hashtag|Symbol,Podcast|Opinions,Screenshot|Evidence,Low battery|Panic,Group chat|Muted,Unfollow|Drama,Livestream|Now,Filter|Fake,Spam|Unwanted,Algorithm|Mystery,Dating app|Judging,Ghosting|Silence,Chatbot|Answers,Troll|Angry,Going viral|Overnight,Playlist|Mood,Binge-watching|Weekend,Spoiler|Ruined,Unboxing|Excitement,Voice note|Too long,Notification|Interruption,Autocorrect|Embarrassing,Video call|Pyjamas,Cookies|Accept,Hacker|Hoodie,Gamer|Headset,Clickbait|Disappointed,Dark mode|Eyes,Online shopping|Regret,Typing bubbles|Suspense,Read receipt|Ignored,Profile picture|First impression,Blocked|Ending,Conspiracy theory|Proof,Cat video|Cute,Tutorial|Pause,Captcha|Prove it,Cryptocurrency|Risk,Bluetooth|Connection,Subscription|Monthly,Deepfake|Trust,Online review|Stars,Pop-up|Annoying,Incognito mode|Secret`},
+  kids: {name:"Kids", bg:"#45c4ff", ink:"#0a1d4d", btn:"#0a1d4d", on:"#ffffff", words:`Elephant|Big,Rainbow|Sky,Dragon|Story,Pirate|Sea,Robot|Metal,Dinosaur|Long ago,Unicorn|Magic,Snowman|Cold,Princess|Dress,Superhero|Brave,Penguin|Funny walk,Monkey|Climbing,Giraffe|Tall,Shark|Teeth,Butterfly|Changing,Frog|Green,Spider|Scary,Bee|Busy,Rocket|Fast,Star|Wish,Kite|Wind,Swing|Park,Slide|Down,Teddy bear|Bedtime,Trampoline|Up,Football|Team,Balloon|Party,Cake|Birthday,Lollipop|Sweet,Sandcastle|Holiday,Puddle|Boots,Teacher|Questions,Backpack|Heavy,Crayon|Colours,Puzzle|Table,Train|Loud,Fire engine|Red,Tractor|Muddy,Zebra|Pattern,Lion|Hair,Turtle|Slow,Owl|Night,Crocodile|River,Mermaid|Water,Witch|Hat,Tooth fairy|Pillow,Treehouse|Secret,Zoo|Day out,Bubbles|Floating,Hide and seek|Quiet`},
+  christmas: {name:"Christmas", bg:"#0b6e47", ink:"#ffffff", btn:"#e3262f", on:"#ffffff", words:`Santa|Night,Reindeer|Team,Snowman|Temporary,Christmas tree|Corner,Elf|Small,Stocking|Hanging,Turkey|Oven,Mistletoe|Awkward,Gingerbread man|Spice,Candy cane|Stripes,Tinsel|Shiny,Fairy lights|Tangled,Carol singers|Doorstep,Sleigh|Flying,Chimney|Tight,North Pole|Far away,Present|Guessing,Wrapping paper|Ripped,Angel|Top,Advent calendar|Daily,Eggnog|Once a year,Christmas cracker|Bad joke,Christmas jumper|Ugly,Mulled wine|Warm,Fruitcake|Unwanted,Boxing Day|Tired,Secret Santa|Budget,Christmas market|Crowded,Snow globe|Shaking,Fireplace|Cosy,The Grinch|Green,Scrooge|Money,Nutcracker|Soldier,Rudolph|Different,Bauble|Fragile,Wreath|Circle,Ice skating|Falling,Hot chocolate|Cold hands,Christmas card|Relatives,Naughty list|Behaviour,Milk and cookies|Midnight snack,Nativity play|Costume,Three Wise Men|Travel,Family dinner|Argument,Home Alone|Every year,Christmas shopping|Last minute,Batteries|Not included,Snowball|Target,Sleigh bells|Sound,Gift card|Easy`},
+  adult: {name:"Adult", note:"18+", bg:"#22081f", ink:"#ff5c9e", btn:"#ff5c9e", on:"#22081f", words:`Hangover|Regret,One-night stand|Morning,Tequila|Mistake,Lingerie|Surprise,Handcuffs|Trapped,Strip poker|Losing,Walk of shame|Yesterday,Ex|Midnight,Sexting|Wrong person,Skinny-dipping|Cold,Bachelor party|Secret,Stripper|Cash,Threesome|Planning,Condom|Careful,Love bite|Scarf,Blind date|Escape,Booty call|Late,Friends with benefits|Complicated,Drunk text|Apology,Affair|Hotel,Massage|Oil,Do not disturb|Door,Divorce|Paperwork,Mother-in-law|Opinions,Flirting|Eye contact,First kiss|Nervous,Karaoke|Confidence,Casino|Night out,Viagra|Blue,Nudist beach|Sunburn,Waxing|Pain,Catfish|Photos,Red flag|Ignored,Sugar daddy|Generous,Office romance|Gossip,Bouncer|Rejection,Beer goggles|Attractive,Dirty talk|Awkward,Push-up bra|Illusion,Twerking|Energy,Pole dancing|Strength,Safe word|Agreement,Midlife crisis|Sports car,Situationship|Undefined,Vibrator|Batteries,Thong|Uncomfortable,Body shot|Salt,Speed dating|Timer,Truth or dare|Confession,Pregnancy test|Waiting`}
+};
+for (const t of Object.values(THEMES)) t.list = t.words.split(",").map(p => p.trim().split("|"));
+const MIN = 3, KEY = "imposter-game";
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ================= state (saved, so a locked phone doesn't lose the round) ================= */
+let S = {screen:"setup", theme:"everyday", players:["","",""], used:{}, round:null};
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.players) && o.players.length >= MIN && THEMES[o.theme]) S = {...S, ...o}; } catch(e){}
+if (!S.round) S.screen = "setup";
+if (S.screen === "setup" && S.theme === "adult") S.theme = "everyday";   // never opens on the 18+ theme
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+const label = i => S.round.names[i];
+
+/* ================= faces ================= */
+const SHAPES = ["M50 4C80 4 96 24 96 52S78 97 50 97 4 80 4 52 20 4 50 4Z", "M24 6H76Q95 6 95 26V78Q95 96 76 96H24Q5 96 5 78V26Q5 6 24 6Z",
+  "M50 5Q58 5 63 14L94 76Q101 96 80 96H20Q-1 96 6 76L37 14Q42 5 50 5Z", "M50 3C62 3 66 12 76 14 90 17 92 30 92 40 92 50 99 56 95 70 91 84 78 84 70 92 60 100 40 100 30 92 22 84 9 84 5 70 1 56 8 50 8 40 8 30 10 17 24 14 34 12 38 3 50 3Z"];
+const COLOURS = ["#ff5fa2","#37d67a","#3d5bff","#fff1d6","#ff7a2f","#b77bff","#00c2c7","#ffe14d"];
+const CLASH = {everyday:[7], food:[4], online:[2,5], kids:[6,2], christmas:[1], adult:[]};
+function face(i, look = 0, down = 0){
+  const c = COLOURS.filter((_, k) => !CLASH[S.theme].includes(k))[i % (8 - CLASH[S.theme].length)], s = i % 4, y = s === 2 ? 56 : 43;
+  const eye = x => `<circle cx="${x}" cy="${y}" r="13.5" fill="#fff"/><circle class="pupil" cx="${x}" cy="${y}" r="7" fill="#1a0b20" style="transform:translate(${look*6}px,${down*5}px)"/>`;
+  return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES[s]}" fill="${c}"/>${eye(35)}${eye(65)}<path d="M41 ${y+24}h18" stroke="#1a0b20" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+}
+let odd = 4;
+const crowd = () => { $("crowd").innerHTML = [0,1,2,3,4,5].map(i => face(i, i === odd ? -1 : 1)).join(""); };
+setInterval(() => { // everyone looks one way except one
+  if (S.screen !== "setup" || calm.matches) return;
+  odd = (odd + 1 + Math.floor(Math.random()*5)) % 6;
+  [...$("crowd").children].forEach((f, i) => f.querySelectorAll(".pupil").forEach(p => { p.style.transform = `translate(${i === odd ? -6 : 6}px,0)`; }));
+}, 2400);
+
+/* ================= screens ================= */
+function show(name){
+  S.screen = name; const t = THEMES[S.theme], r = document.documentElement.style;
+  for (const k of ["bg","ink","btn","on"]) r.setProperty("--" + k, t[k]);
+  document.querySelector("meta[name=theme-color]").content = t.bg;
+  for (const s of ["setup","pass","play","end"]) $(s).hidden = s !== name;
+  ({setup:drawSetup, pass:drawPass, play:drawPlay, end:drawEnd})[name]();
+  scrollTo(0, 0); save();
+}
+function drawSetup(){
+  crowd();
+  $("themes").innerHTML = Object.entries(THEMES).map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === S.theme}" style="--tb:${t.bg};--ti:${t.ink};${k === S.theme ? "" : "border:2px solid var(--ink)"}">${t.name}${t.note ? `<small>${t.note}</small>` : ""}</button>`).join("");
+  drawPlayers();
+}
+function drawPlayers(){
+  $("players").innerHTML = S.players.map((_, i) => `<li>${face(i)}<input id="p${i}" data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}">${S.players.length > MIN ? `<button class="x" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17"/></svg></button>` : ""}</li>`).join("");
+  S.players.forEach((n, i) => { $("p" + i).value = n; });
+}
+function addPlayer(){ S.players.push(""); drawPlayers(); save(); $("p" + (S.players.length - 1)).focus(); }
+
+function startRound(){
+  const names = S.players.map((n, i) => n.trim() || "Player " + (i + 1)), low = names.map(n => n.toLowerCase());
+  const twin = names.find((n, i) => low.indexOf(n.toLowerCase()) !== i);
+  if (twin){ $("warn").textContent = `Two players are called ${twin}. Change one.`; return; }
+  $("warn").textContent = "";
+  const list = THEMES[S.theme].list; let used = S.used[S.theme] || [];
+  let left = list.filter(w => !used.includes(w[0]));          // no repeats until the theme runs out
+  if (!left.length){ used = used.slice(-1); left = list.filter(w => !used.includes(w[0])); }
+  const [word, hint] = pick(left); S.used[S.theme] = [...used, word];
+  const imp = Math.floor(Math.random()*names.length);
+  const hat = names.flatMap((_, i) => i === imp ? [i] : [i, i, i]);   // the imposter is 3 times less likely to go first
+  S.round = {names, word, hint, imp, first:pick(hat), at:0, seen:false, shown:false};
+  show("pass");
+}
+
+/* ---- pass the phone ---- */
+let held = 0, wipe = 0;
+function drawPass(){
+  const r = S.round; close(); $("secret").textContent = "";
+  $("turn").textContent = `${r.at + 1} of ${r.names.length}`; $("name").textContent = label(r.at);
+  $("cface").innerHTML = face(r.at, 0, .6); $("next").disabled = !r.seen;
+}
+function open(){
+  if (S.screen !== "pass" || held) return;
+  const r = S.round, imp = r.at === r.imp; clearTimeout(wipe);
+  const a = document.createElement("p"), b = document.createElement("span"), c = document.createElement("p");
+  a.textContent = imp ? "You are the imposter. Your hint is" : "The secret word is"; b.className = "big"; b.textContent = imp ? r.hint : r.word;
+  c.textContent = "Don't say it out loud";
+  $("secret").replaceChildren(a, b, c); $("card").classList.add("open"); held = performance.now();
+}
+function close(){
+  $("card").classList.remove("open");
+  if (!held) return;
+  if (performance.now() - held > 350){ S.round.seen = true; $("next").disabled = false; save(); }
+  held = 0; clearTimeout(wipe); wipe = setTimeout(() => { $("secret").textContent = ""; }, 240);
+}
+$("card").addEventListener("pointerdown", e => { e.preventDefault(); try { $("card").setPointerCapture(e.pointerId); } catch(_){} open(); });
+for (const ev of ["pointerup","pointercancel","lostpointercapture","blur"]) $("card").addEventListener(ev, close);
+$("card").addEventListener("contextmenu", e => e.preventDefault());
+$("card").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); open(); } });
+$("card").addEventListener("keyup", close);
+document.addEventListener("visibilitychange", () => { if (document.hidden) close(); });
+$("next").onclick = () => { const r = S.round; if (!r.seen || held) return; r.seen = false; if (++r.at < r.names.length) show("pass"); else show("play"); };
+
+/* ---- play, then reveal ---- */
+let sure = 0;
+function drawPlay(){
+  const r = S.round; sure = 0; $("ptheme").textContent = THEMES[S.theme].name; $("reveal").textContent = "Reveal the imposter";
+  $("sface").innerHTML = face(r.first); $("starter").textContent = label(r.first) + " goes first";
+}
+$("reveal").onclick = () => { // two taps, so a slip can't ruin the round
+  if (sure) return show("end");
+  sure = 1; $("reveal").textContent = "Everyone voted? Tap again"; setTimeout(() => { if (S.screen === "play"){ sure = 0; $("reveal").textContent = "Reveal the imposter"; } }, 3500);
+};
+function drawEnd(){
+  const r = S.round; $("iface").innerHTML = face(r.imp, -1); $("iname").textContent = label(r.imp);
+  $("oword").textContent = r.word; $("ohint").textContent = "The imposter's hint was " + r.hint;
+  $("out").hidden = $("again").hidden = $("home").hidden = !r.shown; $("chance").hidden = $("show").hidden = r.shown;
+}
+$("show").onclick = () => { S.round.shown = true; drawEnd(); save(); };
+$("again").onclick = startRound;
+const goHome = () => { S.round = null; show("setup"); };
+$("home").onclick = goHome;
+
+/* ---- setup events ---- */
+$("themes").onclick = e => { const b = e.target.closest("button"); if (!b) return; const y = scrollY; S.theme = b.dataset.t; show("setup"); scrollTo(0, y); document.querySelector(`[data-t=${S.theme}]`).focus({preventScroll:true}); };
+$("players").oninput = e => { S.players[+e.target.dataset.i] = e.target.value; $("warn").textContent = ""; save(); };
+$("players").onclick = e => { const b = e.target.closest("[data-del]"); if (b){ S.players.splice(+b.dataset.del, 1); $("warn").textContent = ""; drawPlayers(); save(); } };
+$("players").onkeydown = e => { if (e.key !== "Enter") return; const n = $("p" + (+e.target.dataset.i + 1)); n ? n.focus() : e.target.blur(); };
+$("add").onclick = addPlayer; $("go").onclick = startRound;
+$("how").onclick = () => $("rules").showModal();
+document.querySelectorAll(".quit").forEach(b => { b.onclick = () => $("quit").showModal(); });
+document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
+$("yesquit").onclick = () => { $("quit").close(); goHome(); };
+
+show(S.screen);
+})();
+</script>
+</body>
+</html>
